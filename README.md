@@ -1,10 +1,14 @@
-# Server Tester — POWER EDITION
+# Server Tester
+
+> [فارسی](README_fa.md)
 
 Multi-protocol network tester for mining pools, CDNs, DNS and more.
 
-[![CI](https://github.com/erffanhub-00/server-tester/actions/workflows/ci.yml/badge.svg)](https://github.com/erffanhub-00/server-tester/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Version](https://img.shields.io/badge/version-2.2.0-blue.svg)](CHANGELOG.md)
+[![CI](https://github.com/erffanhub-00/server-tester/actions/workflows/ci.yml/badge.svg)](https://github.com/erffanhub-00/server-tester/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Server Tester is a PowerShell CLI tool that tests network latency, packet loss, jitter, TCP connectivity and application-level protocols across multiple servers at the same time. Each layer is measured independently — ICMP, TCP, then the application protocol (HTTP / HTTPS / Stratum) — so a slow HTTPS result does not hide a fast network underneath.
+
+The useful core of this tool was rebuilt as [net-tester](https://github.com/erffanhub-00/net-tester) (Go, GUI); this repo remains the original PowerShell implementation.
 
 ## Features
 
@@ -255,6 +259,7 @@ MIT — see [LICENSE](LICENSE). Use this tool only for servers and infrastructur
 ---
 
 ## Me
+
 [![Telegram](https://img.shields.io/badge/Telegram-erffan__hub-blue?style=for-the-badge&logo=telegram)](https://t.me/erffan_hub)
 [![Twitter](https://img.shields.io/badge/Twitter-@Erffanhub__00-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/Erffanhub_00)
 [![Gist](https://img.shields.io/badge/Gist-Profile-000000?style=for-the-badge&logo=github)](https://gist.github.com/erffanhub-00)
