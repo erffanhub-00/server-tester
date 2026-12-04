@@ -4,6 +4,8 @@
 
 تست‌کننده شبکه چندپروتکلی برای استخرهای ماینینگ، CDNها، DNS و بیشتر.
 
+[![CI](https://github.com/erffanhub-00/server-tester/actions/workflows/ci.yml/badge.svg)](https://github.com/erffanhub-00/server-tester/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Server Tester یک ابزار CLI پاورشل است که تاخیر شبکه، تلفات پکت، جیتر، اتصال TCP و پروتکل‌های سطح اپلیکیشن را روی چند سرور هم‌زمان تست می‌کند. هر لایه جدا اندازه‌گیری می‌شود — ICMP، بعد TCP، بعد پروتکل اپلیکیشن (HTTP / HTTPS / Stratum) — پس یک نتیجه HTTPS کند، شبکه سریع زیرش را پنهان نمی‌کند.
 
 هسته مفید این ابزار به‌صورت [net-tester](https://github.com/erffanhub-00/net-tester) (گو، رابط گرافیکی) بازسازی شده؛ این ریپو پیاده‌سازی اصلی پاورشل باقی می‌ماند.
