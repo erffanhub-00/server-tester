@@ -8,6 +8,26 @@
 # ========================================================
 # RANKING + EXPORT (SIMPLIFIED)
 # ========================================================
+function ConvertTo-CsvSafeCell {
+    param([AllowNull()]$Value)
+    if ($Value -isnot [string]) { return $Value }
+    # CSV formula/DDE injection: a cell starting (after optional
+    # whitespace) with = + - @, tab or CR can execute in Excel/Sheets.
+    # Prefixing with a single quote forces text interpretation.
+    if ($Value -match '^\s*[=+\-@\t\r]') { return "'" + $Value }
+    return $Value
+}
+
+function Assert-ExportPathNotSymlink {
+    param([string]$Path)
+    # Export filenames are timestamp-predictable; never write through a
+    # pre-planted symlink/reparse point in the output directory.
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if ($item -and $item.LinkType) {
+        throw "Refusing to write export through a symlink: $Path"
+    }
+}
+
 function Show-Ranking {
     param([array]$Results, [string]$CategoryKey)
 
@@ -51,7 +71,7 @@ function Show-Ranking {
 
         Write-Host "  " -NoNewline
         Write-Host (Get-RankIcon $rank) -ForegroundColor $rankColor -NoNewline
-        Write-Host ("{0,-22}" -f $r.Host) -NoNewline
+        Write-Host ("{0,-22}" -f (ConvertTo-TerminalSafeText $r.Host)) -NoNewline
         Write-Host ("{0,-12}" -f $status) -ForegroundColor $statusColor -NoNewline
         Write-Host ("{0,7:F1}%" -f $r.Loss) -ForegroundColor $lossColor -NoNewline
         Write-Host ("{0,10}" -f $avgStr) -ForegroundColor $avgColor -NoNewline
@@ -72,7 +92,7 @@ function Show-Ranking {
     Write-Host "  " -NoNewline
     Write-Host "* TOP RANKED " -ForegroundColor $script:Theme.Success -NoNewline
     Write-Host "  " -NoNewline
-    Write-Host $top.Host -ForegroundColor $script:Theme.Primary -NoNewline
+    Write-Host (ConvertTo-TerminalSafeText $top.Host) -ForegroundColor $script:Theme.Primary -NoNewline
     Write-Host "   " -NoNewline
     Write-Host "(best port: " -ForegroundColor $script:Theme.Muted -NoNewline
     Write-Host "$($top.BestPort)" -ForegroundColor $script:Theme.Warning -NoNewline
@@ -94,16 +114,16 @@ function Show-Ranking {
             $bestEntry = Get-BestPortEntry $s
             [PSCustomObject]@{
                 "Rank"           = $rankIdx
-                "Server"         = $s.Host
-                "IP"             = $s.IP
-                "Category"       = $s.Category
-                "Status"         = Get-Status $s
+                "Server"         = ConvertTo-CsvSafeCell $s.Host
+                "IP"             = ConvertTo-CsvSafeCell $s.IP
+                "Category"       = ConvertTo-CsvSafeCell $s.Category
+                "Status"         = ConvertTo-CsvSafeCell (Get-Status $s)
                 "Packet Loss %"  = $s.Loss
                 "Avg Latency"    = $s.Avg
                 "P95 Latency"    = $s.P95
                 "Jitter"         = $s.Jitter
-                "Best Port"      = $s.BestPort
-                "Best Protocol"  = Get-BestProtocol $s
+                "Best Port"      = ConvertTo-CsvSafeCell $s.BestPort
+                "Best Protocol"  = ConvertTo-CsvSafeCell (Get-BestProtocol $s)
                 "TLS Valid"      = $bestEntry.TlsValid
                 "HTTP Status"    = $bestEntry.Status
                 "Score"          = $s.Score
@@ -117,6 +137,7 @@ function Show-Ranking {
         if ($PSVersionTable.PSVersion.Major -lt 7 -or ($PSVersionTable.PSVersion.Major -eq 7 -and $PSVersionTable.PSVersion.Minor -lt 5)) {
             $csvParams.NoTypeInformation = $true
         }
+        Assert-ExportPathNotSymlink $csv
         $csvData | Export-Csv @csvParams
         Write-Host "  " -NoNewline
         Write-Host "[CSV]  " -ForegroundColor $script:Theme.Success -NoNewline
@@ -194,7 +215,8 @@ function Show-Ranking {
             $rankIdx++
         }
 
-        $jsonData | ConvertTo-Json -Depth 5 | Set-Content -Path $json -Encoding UTF8
+        Assert-ExportPathNotSymlink $json
+        $jsonData | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $json -Encoding UTF8
         Write-Host "  " -NoNewline
         Write-Host "[JSON] " -ForegroundColor $script:Theme.Success -NoNewline
         Write-Host $json -ForegroundColor $script:Theme.Muted
@@ -218,16 +240,16 @@ function Show-ServerDetail {
     Write-BorderThin
     Write-Host "  " -NoNewline
     Write-Host "HOST  " -ForegroundColor $script:Theme.Muted -NoNewline
-    Write-Host $r.Host -ForegroundColor $script:Theme.Primary -NoNewline
+    Write-Host (ConvertTo-TerminalSafeText $r.Host) -ForegroundColor $script:Theme.Primary -NoNewline
     Write-Host "   " -NoNewline
     Write-Host "[$status]" -ForegroundColor $statusColor
     Write-BorderThin
 
     Write-Host "  " -NoNewline
     Write-Host "IP          " -ForegroundColor $script:Theme.Muted -NoNewline
-    Write-Host ("{0,-24}" -f $r.IP) -ForegroundColor $script:Theme.Highlight -NoNewline
+    Write-Host ("{0,-24}" -f (ConvertTo-TerminalSafeText "$($r.IP)")) -ForegroundColor $script:Theme.Highlight -NoNewline
     Write-Host "Category    " -ForegroundColor $script:Theme.Muted -NoNewline
-    Write-Host $r.Category
+    Write-Host (ConvertTo-TerminalSafeText "$($r.Category)")
 
     Write-Host "  " -NoNewline
     Write-Host "Packets     " -ForegroundColor $script:Theme.Muted -NoNewline

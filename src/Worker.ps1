@@ -171,6 +171,22 @@ $script:WorkerScript = {
         return $r
     }
 
+    function Test-TlsCertificateValidationError {
+        param([AllowNull()]$Exception)
+        # Only a certificate-validation failure means "TLS invalid".
+        # Network/handshake failures (reset, timeout, plain HTTP on the
+        # port, ...) leave TlsValid $null = unknown.
+        $ex = $Exception
+        while ($null -ne $ex) {
+            if ($ex -is [System.Security.Authentication.AuthenticationException] -and
+                $ex.Message -match '(?i)certificate|certification|untrusted|expired|revoked|name mismatch|remote party.*certificate') {
+                return $true
+            }
+            $ex = $ex.InnerException
+        }
+        return $false
+    }
+
     function Measure-Https {
         param([string]$Name, [int]$Port, [int]$TimeoutMs, [string]$Method, [string]$Version, [bool]$ValidateTls, [string]$ToolVersion)
 
@@ -214,11 +230,13 @@ $script:WorkerScript = {
                 $ssl.AuthenticateAsClient($Name, $null, [System.Security.Authentication.SslProtocols]::None, $false)
                 $swTls.Stop()
                 $r.TlsTime = [Math]::Round($swTls.Elapsed.TotalMilliseconds, 2)
-                $r.TlsValid = [bool]$ValidateTls
+                # Validated handshake => $true. Validation disabled =>
+                # $null (not validated / unknown), never $false.
+                $r.TlsValid = if ($ValidateTls) { $true } else { $null }
             } catch {
                 $swTls.Stop()
                 $r.Error = "tls: $($_.Exception.Message)"
-                if ($ValidateTls) { $r.TlsValid = $false }
+                if ($ValidateTls -and (Test-TlsCertificateValidationError $_.Exception)) { $r.TlsValid = $false }
                 return $r
             }
 

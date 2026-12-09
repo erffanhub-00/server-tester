@@ -31,3 +31,17 @@ ehthumbs.db
 
 # Test results
 TestResults.xml
+
+# Secrets / local credentials (never commit)
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+credentials*.json
+*.log

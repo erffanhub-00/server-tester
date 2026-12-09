@@ -49,7 +49,7 @@ function Start-CategoryTest {
     )
 
     if (-not (Test-CategoryData $CategoryData $CategoryKey)) {
-        Write-Host "Skipping category '$CategoryKey'." -ForegroundColor $script:Theme.Warning
+        Write-Host "Skipping category '$(ConvertTo-TerminalSafeText $CategoryKey)'." -ForegroundColor $script:Theme.Warning
         Start-Sleep 2
         return
     }
@@ -62,7 +62,7 @@ function Start-CategoryTest {
 
     $dedup = Get-UniqueServers $servers
     if ($dedup.Duplicates.Count -gt 0) {
-        Write-Host "  [!] Duplicate server(s) skipped: $($dedup.Duplicates -join ', ')" -ForegroundColor $script:Theme.Warning
+        Write-Host "  [!] Duplicate server(s) skipped: $(ConvertTo-TerminalSafeText ($dedup.Duplicates -join ', '))" -ForegroundColor $script:Theme.Warning
     }
     $servers = @($dedup.Servers)
 
@@ -70,11 +70,11 @@ function Start-CategoryTest {
     Write-Banner
     Write-Host "  " -NoNewline
     Write-Host "CATEGORY  " -ForegroundColor $script:Theme.Muted -NoNewline
-    Write-Host $CategoryData.name -ForegroundColor $script:Theme.Primary
+    Write-Host (ConvertTo-TerminalSafeText "$($CategoryData.name)") -ForegroundColor $script:Theme.Primary
     Write-BorderThin
     Write-Host "  " -NoNewline
     Write-Host "Key       " -ForegroundColor $script:Theme.Muted -NoNewline
-    Write-Host $CategoryKey
+    Write-Host (ConvertTo-TerminalSafeText $CategoryKey)
     Write-Host "  " -NoNewline
     Write-Host "Servers   " -ForegroundColor $script:Theme.Muted -NoNewline
     Write-Host $servers.Count
@@ -154,7 +154,7 @@ function Start-CategoryTest {
                     $done++
                     if ($showProgress) {
                         $pct = [int](100 * $done / $total)
-                        Write-Progress -Activity "Testing $($CategoryData.name)" `
+                        Write-Progress -Activity "Testing $(ConvertTo-TerminalSafeText "$($CategoryData.name)")" `
                                        -Status "$done / $total servers" `
                                        -PercentComplete $pct
                     }
@@ -183,7 +183,7 @@ function Start-CategoryTest {
                     if ($null -ne $r) { $results.Add($r) | Out-Null }
                 }
             } catch {
-                Write-Host "  [ERR] $($h.Host): $($_.Exception.Message)" -ForegroundColor $script:Theme.Danger
+                Write-Host "  [ERR] $(ConvertTo-TerminalSafeText "$($h.Host)"): $(ConvertTo-TerminalSafeText $_.Exception.Message)" -ForegroundColor $script:Theme.Danger
             } finally {
                 try { $h.PS.Dispose() } catch {}
             }
@@ -211,7 +211,7 @@ function Start-CategoryTest {
     Write-Banner
     Write-Host "  " -NoNewline
     Write-Host "RESULTS  " -ForegroundColor $script:Theme.Muted -NoNewline
-    Write-Host "$($CategoryData.name)" -ForegroundColor $script:Theme.Primary
+    Write-Host (ConvertTo-TerminalSafeText "$($CategoryData.name)") -ForegroundColor $script:Theme.Primary
     Write-BorderTop -Color $script:Theme.Border
 
     foreach ($r in $ordered) {
@@ -234,13 +234,13 @@ function Show-CategoryDetails {
 
     Write-BorderThin
     Write-Host "  " -NoNewline
-    Write-Host ("{0,-20}" -f $Key) -ForegroundColor $script:Theme.Accent -NoNewline
-    Write-Host $cat.name -ForegroundColor $script:Theme.Primary
+    Write-Host ("{0,-20}" -f (ConvertTo-TerminalSafeText $Key)) -ForegroundColor $script:Theme.Accent -NoNewline
+    Write-Host (ConvertTo-TerminalSafeText "$($cat.name)") -ForegroundColor $script:Theme.Primary
 
     if ($cat.description) {
         Write-Host "  " -NoNewline
         Write-Host ("{0,-20}" -f "") -NoNewline
-        Write-Host $cat.description -ForegroundColor $script:Theme.Muted
+        Write-Host (ConvertTo-TerminalSafeText "$($cat.description)") -ForegroundColor $script:Theme.Muted
     }
     if ($cat.servers) {
         Write-Host "  " -NoNewline
@@ -250,22 +250,22 @@ function Show-CategoryDetails {
     if ($cat.ports) {
         Write-Host "  " -NoNewline
         Write-Host ("{0,-20}" -f "Ports:") -ForegroundColor $script:Theme.Muted -NoNewline
-        Write-Host ($cat.ports -join ', ') -ForegroundColor $script:Theme.Highlight
+        Write-Host (ConvertTo-TerminalSafeText ($cat.ports -join ', ')) -ForegroundColor $script:Theme.Highlight
     }
     if ($cat.stratum_ports) {
         Write-Host "  " -NoNewline
         Write-Host ("{0,-20}" -f "Stratum:") -ForegroundColor $script:Theme.Muted -NoNewline
-        Write-Host ($cat.stratum_ports -join ', ') -ForegroundColor $script:Theme.Success
+        Write-Host (ConvertTo-TerminalSafeText ($cat.stratum_ports -join ', ')) -ForegroundColor $script:Theme.Success
     }
     if ($cat.http_ports) {
         Write-Host "  " -NoNewline
         Write-Host ("{0,-20}" -f "HTTP:") -ForegroundColor $script:Theme.Muted -NoNewline
-        Write-Host ($cat.http_ports -join ', ') -ForegroundColor $script:Theme.Primary
+        Write-Host (ConvertTo-TerminalSafeText ($cat.http_ports -join ', ')) -ForegroundColor $script:Theme.Primary
     }
     if ($cat.https_ports) {
         Write-Host "  " -NoNewline
         Write-Host ("{0,-20}" -f "HTTPS:") -ForegroundColor $script:Theme.Muted -NoNewline
-        Write-Host ($cat.https_ports -join ', ') -ForegroundColor $script:Theme.Primary
+        Write-Host (ConvertTo-TerminalSafeText ($cat.https_ports -join ', ')) -ForegroundColor $script:Theme.Primary
     }
 }
 
@@ -296,8 +296,8 @@ function Pick-Category {
             Write-Host "  " -NoNewline
             Write-Host ("{0,2})" -f $i) -ForegroundColor $script:Theme.Accent -NoNewline
             Write-Host " " -NoNewline
-            Write-Host ("{0,-18}" -f $n) -ForegroundColor $script:Theme.Primary -NoNewline
-            Write-Host ("{0,-30}" -f $cat.name) -NoNewline
+            Write-Host ("{0,-18}" -f (ConvertTo-TerminalSafeText $n)) -ForegroundColor $script:Theme.Primary -NoNewline
+            Write-Host ("{0,-30}" -f (ConvertTo-TerminalSafeText "$($cat.name)")) -NoNewline
             Write-Host ("[{0} srvs]" -f $srvCount) -ForegroundColor $script:Theme.Muted
             $i++
         }
@@ -349,7 +349,7 @@ function Pick-Category {
         }
 
         if ($invalid) {
-            Write-Host "  [!] Invalid selection: $sel" -ForegroundColor $script:Theme.Danger
+            Write-Host "  [!] Invalid selection: $(ConvertTo-TerminalSafeText $sel)" -ForegroundColor $script:Theme.Danger
             Start-Sleep 1
             continue
         }
@@ -414,7 +414,7 @@ function Main-Menu {
                 if ($sel -eq "ALL") {
                     Write-Host "ALL categories" -ForegroundColor $script:Theme.Primary
                 } else {
-                    Write-Host ($sel -join ", ") -ForegroundColor $script:Theme.Primary
+                    Write-Host (ConvertTo-TerminalSafeText ($sel -join ", ")) -ForegroundColor $script:Theme.Primary
                 }
                 Write-BorderThin
                 Write-Host ""

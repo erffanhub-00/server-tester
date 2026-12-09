@@ -92,7 +92,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         if (-not $categories) { exit 1 }
         if (-not $Packets) { $Packets = $script:DEFAULT_PACKETS }
         if (-not $categories.$CategoryName) {
-            Write-Host "Category not found: $CategoryName" -ForegroundColor $script:Theme.Danger
+            Write-Host "Category not found: $(ConvertTo-TerminalSafeText $CategoryName)" -ForegroundColor $script:Theme.Danger
             exit 1
         }
         Start-CategoryTest -CategoryKey $CategoryName -CategoryData $categories.$CategoryName -Packets $Packets

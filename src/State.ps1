@@ -19,6 +19,13 @@ $script:TCP_TIMEOUT_MS     = $TcpTimeoutMs
 $script:APP_TIMEOUT_MS     = $AppTimeoutMs
 $script:MAX_BUFFER_BYTES   = 65536
 
+# Imported-config caps (a shared categories.json must not be able to
+# turn this into an unbounded LAN probe / traffic amplifier)
+$script:MAX_CONFIG_BYTES          = 1048576  # 1 MiB
+$script:MAX_CATEGORIES            = 100
+$script:MAX_SERVERS_PER_CATEGORY  = 500
+$script:MAX_PORTS_PER_CATEGORY    = 64
+
 # Concurrency - from CLI parameter -MaxWorkers
 $script:MAX_WORKERS        = $MaxWorkers
 

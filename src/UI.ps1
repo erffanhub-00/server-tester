@@ -8,6 +8,15 @@
 # ========================================================
 # UI PRIMITIVES
 # ========================================================
+function ConvertTo-TerminalSafeText {
+    param([AllowNull()][string]$Text)
+    if ($null -eq $Text) { return "" }
+    # Strip C0/C1 control characters (incl. ESC, CR, LF, DEL) from
+    # untrusted config/result strings so they cannot inject terminal
+    # escape sequences or spoof extra output lines. Tab is kept.
+    return ($Text -replace "[\x00-\x08\x0A-\x1F\x7F-\x9F]", "")
+}
+
 function Get-ConsoleWidth {
     try {
         $w = [Console]::WindowWidth
@@ -19,6 +28,7 @@ function Get-ConsoleWidth {
 
 function Write-BorderTop {
     param([string]$Title = "", [string]$Color = $script:Theme.BorderHeavy)
+    $Title = ConvertTo-TerminalSafeText $Title
     $w = Get-ConsoleWidth
     if ([string]::IsNullOrEmpty($Title)) {
         Write-Host ("=" * $w) -ForegroundColor $Color

@@ -5,9 +5,11 @@
     # Get-Percentile lives inside the worker scriptblock, so pull it out for testing.
     $workerPath = Join-Path $PSScriptRoot 'src' 'Worker.ps1'
     $ast = [System.Management.Automation.Language.Parser]::ParseFile($workerPath, [ref]$null, [ref]$null)
-    $fn = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-Percentile' }, $true) |
-        Select-Object -First 1
-    if ($fn) { . ([scriptblock]::Create($fn.Extent.Text)) }
+    foreach ($fnName in @('Get-Percentile', 'Test-TlsCertificateValidationError')) {
+        $fn = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $fnName }, $true) |
+            Select-Object -First 1
+        if ($fn) { . ([scriptblock]::Create($fn.Extent.Text)) }
+    }
 
     function New-TestRow {
         param(
@@ -320,5 +322,128 @@ Describe 'Packets parameter collision' {
         Get-Variable -Name 'PACKETS' -Scope Script -ErrorAction SilentlyContinue |
             Should -BeNullOrEmpty
         $script:MenuPackets | Should -Be 20
+    }
+}
+
+Describe 'ConvertTo-CsvSafeCell' {
+    It 'prefixes formula-like cells with a single quote' {
+        ConvertTo-CsvSafeCell '=2+5' | Should -Be "'=2+5"
+        ConvertTo-CsvSafeCell '+2+5' | Should -Be "'+2+5"
+        ConvertTo-CsvSafeCell '-2+5' | Should -Be "'-2+5"
+        ConvertTo-CsvSafeCell '@SUM(1)' | Should -Be "'@SUM(1)"
+        ConvertTo-CsvSafeCell "`t=2+5" | Should -Be "'`t=2+5"
+        ConvertTo-CsvSafeCell ' =2+5' | Should -Be "' =2+5"
+    }
+
+    It 'leaves normal strings, numbers and null unchanged' {
+        ConvertTo-CsvSafeCell 'example.com' | Should -Be 'example.com'
+        ConvertTo-CsvSafeCell (-5) | Should -Be -5
+        ConvertTo-CsvSafeCell $null | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'ConvertTo-TerminalSafeText' {
+    It 'strips escape and other control characters' {
+        $esc = [char]27
+        ConvertTo-TerminalSafeText "a$esc[2Jb" | Should -Be 'a[2Jb'
+        ConvertTo-TerminalSafeText "a`r`nb" | Should -Be 'ab'
+        ConvertTo-TerminalSafeText "a$([char]7)b" | Should -Be 'ab'
+    }
+
+    It 'keeps tab and normal text, and handles null' {
+        ConvertTo-TerminalSafeText "a`tb" | Should -Be "a`tb"
+        ConvertTo-TerminalSafeText 'Mining (ViaBTC)' | Should -Be 'Mining (ViaBTC)'
+        ConvertTo-TerminalSafeText $null | Should -Be ''
+    }
+}
+
+Describe 'Config caps' {
+    It 'rejects a category with too many servers' {
+        $servers = @(1..501 | ForEach-Object { "h$_.example.com" })
+        $cat = New-TestCategory -Servers $servers
+        Test-CategoryData $cat 'test' | Should -Be $false
+    }
+
+    It 'accepts a category at the server cap' {
+        $servers = @(1..500 | ForEach-Object { "h$_.example.com" })
+        $cat = New-TestCategory -Servers $servers
+        Test-CategoryData $cat 'test' | Should -Be $true
+    }
+
+    It 'rejects a category with too many ports' {
+        ConvertTo-PortArray @(1..65) 'ports' 'test' | Should -BeNullOrEmpty
+        $cat = New-TestCategory -Ports @(1..65) -HttpPorts @() -HttpsPorts @() -StratumPorts @()
+        Test-CategoryData $cat 'test' | Should -Be $false
+    }
+
+    It 'rejects an oversized config file' {
+        $big = Join-Path $TestDrive 'big.json'
+        Set-Content -LiteralPath $big -Value ('x' * ($script:MAX_CONFIG_BYTES + 1)) -Encoding UTF8 -NoNewline
+        $saved = $script:ConfigPath
+        try {
+            $script:ConfigPath = $big
+            Load-Categories | Should -BeNullOrEmpty
+        } finally { $script:ConfigPath = $saved }
+    }
+
+    It 'rejects a config with too many categories' {
+        $many = Join-Path $TestDrive 'many.json'
+        $parts = 1..101 | ForEach-Object { '"c{0}":{{"name":"x","servers":["a.example.com"],"ports":[80]}}' -f $_ }
+        Set-Content -LiteralPath $many -Value ('{' + ($parts -join ',') + '}') -Encoding UTF8 -NoNewline
+        $saved = $script:ConfigPath
+        try {
+            $script:ConfigPath = $many
+            Load-Categories | Should -BeNullOrEmpty
+        } finally { $script:ConfigPath = $saved }
+    }
+}
+
+Describe 'TLS validation reporting' {
+    It 'only treats certificate errors as TLS-invalid' {
+        $cert = [System.Security.Authentication.AuthenticationException]::new(
+            'The remote certificate is invalid according to the validation procedure.')
+        Test-TlsCertificateValidationError $cert | Should -Be $true
+
+        $reset = [System.Security.Authentication.AuthenticationException]::new(
+            'Authentication failed because the remote party closed the transport stream.')
+        Test-TlsCertificateValidationError $reset | Should -Be $false
+
+        Test-TlsCertificateValidationError ([System.IO.IOException]::new('connection reset')) |
+            Should -Be $false
+        Test-TlsCertificateValidationError $null | Should -Be $false
+    }
+
+    It 'finds a certificate error wrapped in an inner exception' {
+        $inner = [System.Security.Authentication.AuthenticationException]::new('certificate expired')
+        $outer = [System.IO.IOException]::new('handshake failed', $inner)
+        Test-TlsCertificateValidationError $outer | Should -Be $true
+    }
+
+    It 'reports null (not false) when TLS validation is disabled' {
+        $worker = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src' 'Worker.ps1') -Raw
+        $worker | Should -Match 'TlsValid = if \(\$ValidateTls\) \{ \$true \} else \{ \$null \}'
+        $worker | Should -Not -Match 'TlsValid = \[bool\]\$ValidateTls'
+    }
+}
+
+Describe 'Assert-ExportPathNotSymlink' {
+    It 'allows a regular file and a missing path' {
+        $file = Join-Path $TestDrive 'out.csv'
+        Set-Content -LiteralPath $file -Value 'x'
+        { Assert-ExportPathNotSymlink $file } | Should -Not -Throw
+        { Assert-ExportPathNotSymlink (Join-Path $TestDrive 'missing.csv') } | Should -Not -Throw
+    }
+
+    It 'refuses to write through a symlink' {
+        $target = Join-Path $TestDrive 'target.csv'
+        $link = Join-Path $TestDrive 'link.csv'
+        Set-Content -LiteralPath $target -Value 'x'
+        try {
+            New-Item -ItemType SymbolicLink -Path $link -Target $target -ErrorAction Stop | Out-Null
+        } catch {
+            Set-ItResult -Skipped -Because 'creating symlinks is not permitted here'
+            return
+        }
+        { Assert-ExportPathNotSymlink $link } | Should -Throw '*symlink*'
     }
 }
