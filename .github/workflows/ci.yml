@@ -6,6 +6,7 @@ on:
 
 jobs:
   test:
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -15,6 +16,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install PSScriptAnalyzer and Pester
+        if: runner.os != 'macOS'
         shell: pwsh
         run: |
           Set-PSRepository PSGallery -InstallationPolicy Trusted
