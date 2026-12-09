@@ -88,8 +88,8 @@
     "https_ports": [443]
   },
   "custom": {
-    "name": "Custom Test Set",
-    "description": "Edit this list to test your own servers",
+    "name": "Custom Test Set (example — edit me)",
+    "description": "Example placeholder targets; edit this list to test your own servers",
     "servers": [
       "example.com",
       "google.com"
